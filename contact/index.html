@@ -1385,16 +1385,13 @@ if(m<=2||c<=2||s)document.documentElement.classList.add('lite');})();
     <button class="x-btn" id="mClose" aria-label="Close"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4l16 16M20 4 4 20"/></svg></button>
     <div id="mForm">
       <div class="mhead"><p>Hire me</p><h2 id="mTitle">Tell me what you need built.</h2></div>
-      <form class="mform" id="reqForm" name="contact" method="POST" action="https://formsubmit.co/kabilan.officialid@gmail.com">
-        <input type="hidden" name="_captcha" value="false">
-        <input type="hidden" name="_subject" value="New Hire Me Request from Portfolio">
-        <input type="hidden" name="_template" value="table">
-        <input type="hidden" name="form-name" value="contact">
+      <form class="mform" id="reqForm" name="contact" method="POST">
         <p class="mform__hp" aria-hidden="true"><label>Leave this empty <input name="company" tabindex="-1" autocomplete="off"></label></p>
         <label for="f-name"><span>Name</span><input id="f-name" name="name" type="text" required maxlength="80" placeholder="Your name" autocomplete="name"></label>
         <label for="f-email"><span>Email</span><input id="f-email" name="email" type="email" required maxlength="120" placeholder="you@company.com" autocomplete="email"></label>
         <label for="f-phone"><span>Phone</span><input id="f-phone" name="phone" type="tel" required maxlength="20" minlength="7" pattern="[\d\s\-\+\(\)]{7,20}" placeholder="+91 8056664689" autocomplete="tel" title="Phone number with country code"></label>
         <label for="f-project"><span>What do you need?</span><textarea id="f-project" name="project" rows="4" required maxlength="1500" placeholder="Describe the work you'd like done — scope, timeline and budget."></textarea></label>
+        <p id="mErr" role="alert" hidden style="font-size:.8125rem;line-height:1.45;color:#e05a47;margin:0"></p>
         <div class="mform__bot">
           <small>I reply within one business day.</small>
           <button type="submit" class="pill pill--dark pill--arrow" id="mSend">
@@ -1407,9 +1404,9 @@ if(m<=2||c<=2||s)document.documentElement.classList.add('lite');})();
     </div>
     <div class="msuccess" id="mSuccess" role="status" aria-live="polite" hidden>
       <div class="msuccess__badge"><svg aria-hidden="true" focusable="false" viewBox="0 0 48 48" fill="currentColor"><path d="M24 2c2.2 13.8 7.9 19.6 22 22-14.1 2.4-19.8 8.2-22 22-2.2-13.8-7.9-19.6-22-22 14.1-2.4 19.8-8.2 22-22Z"/></svg></div>
-      <h2 id="mOkT">Almost there</h2>
-      <p id="mOkP">Your email app has opened with your message ready to go. Press send there and I'll reply within one business day.</p>
-      <p class="msuccess__alt">Email app didn't open? Write to <a data-mail href="#contact">my email</a>.</p>
+      <h2 id="mOkT">Message sent!</h2>
+      <p id="mOkP">Message sent! I'll reply within a day.</p>
+      <p class="msuccess__alt" hidden>Need a backup? Write to <a data-mail href="#contact">my email</a>.</p>
       <button class="pill pill--dark" id="mDone"><span class="pill__in" data-h="s 1 1.04" data-hs="320 18" data-ht=".pill">Close</span></button>
     </div>
   </div>
@@ -1562,31 +1559,42 @@ function closeModal(){
   closeLayer(modal, () => {
     // give focus back only to keyboard users, so a mouse click doesn't leave the nav item looking hovered
     if (lastInput === 'key') lastFocus?.focus?.({ preventScroll:true }); else document.activeElement?.blur?.();
-    setTimeout(() => { form.reset(); $('#mForm').hidden = false; $('#mSuccess').hidden = true; $('#mSendLbl').textContent = SEND_LABEL; }, 300);
+    setTimeout(() => {
+      form.reset();
+      const errEl = $('#mErr');
+      if (errEl) { errEl.hidden = true; errEl.textContent = ''; }
+      $('#mForm').hidden = false;
+      $('#mSuccess').hidden = true;
+      $('#mSend').disabled = false;
+      $('#mSendLbl').textContent = SEND_LABEL;
+    }, 300);
   });
 }
 modal.addEventListener('click', closeModal);
 $('#mPanel').addEventListener('click', e => e.stopPropagation());
 $('#mClose').addEventListener('click', closeModal);
 $('#mDone').addEventListener('click', closeModal);
-// Send form submissions straight to kabilan.officialid@gmail.com via FormSubmit with reliable mailto fallback
+// Send form submissions to /api/contact (WhatsApp delivery via serverless function)
 const SEND_LABEL = 'Send message';
 $('#mSendLbl').textContent = SEND_LABEL;
 form.addEventListener('submit', e => {
   e.preventDefault();
-  const d = new FormData(form), name = (d.get('name') || '').trim(), mail = (d.get('email') || '').trim(), phone = (d.get('phone') || '').trim(), proj = (d.get('project') || '').trim();
-  if (d.get('company')) { $('#mForm').hidden = true; $('#mSuccess').hidden = false; return; }
-  const subject = `Service enquiry from ${name}`;
-  const body = `Hi Kabilan,\n\n${proj}\n\n— ${name}\nEmail: ${mail}\nPhone: ${phone}`;
-  const viaMail = () => {
-    location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    $('#mOkT').textContent = 'Almost there';
-    $('#mOkP').textContent = "Your email app has opened with your message ready to go. Press send there and I'll reply within one business day.";
-    $('.msuccess__alt').hidden = false;
+  const btn = $('#mSend');
+  if (btn.disabled) return;
+  const errEl = $('#mErr');
+  if (errEl) { errEl.hidden = true; errEl.textContent = ''; }
+  const d = new FormData(form), name = (d.get('name') || '').trim(), mail = (d.get('email') || '').trim(), phone = (d.get('phone') || '').trim(), proj = (d.get('project') || '').trim(), company = (d.get('company') || '').trim();
+  if (company) {
+    form.reset();
+    $('#mOkT').textContent = 'Message sent!';
+    $('#mOkP').textContent = "Message sent! I'll reply within a day.";
+    $('.msuccess__alt').hidden = true;
     $('#mForm').hidden = true; $('#mSuccess').hidden = false; $('#mDone').focus();
-  };
-  const btn = $('#mSend'); btn.disabled = true; $('#mSendLbl').textContent = 'Sending…';
-  fetch('https://formsubmit.co/ajax/' + CONTACT_EMAIL, {
+    return;
+  }
+  btn.disabled = true;
+  $('#mSendLbl').textContent = 'Sending…';
+  fetch('/api/contact', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -1597,24 +1605,34 @@ form.addEventListener('submit', e => {
       email: mail,
       phone: phone,
       message: proj,
-      _subject: subject,
-      _template: 'table',
-      _captcha: 'false'
+      company: company
     })
   })
-    .then(r => {
-      if (!r.ok) throw new Error(r.status);
-      return r.json();
+    .then(async r => {
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data.error || 'Could not send message. Please try again.');
+      return data;
     })
-    .then(data => {
-      $('#mOkT').textContent = 'Message sent';
-      $('#mOkP').textContent = `Thanks, ${name}. Your message has been sent to ${CONTACT_EMAIL}. I'll reply to ${mail} within one business day.`;
+    .then(() => {
+      form.reset();
+      $('#mOkT').textContent = 'Message sent!';
+      $('#mOkP').textContent = "Message sent! I'll reply within a day.";
       $('.msuccess__alt').hidden = true;
       $('#mForm').hidden = true; $('#mSuccess').hidden = false; $('#mDone').focus();
     })
     .catch(err => {
-      console.warn('Direct send failed, opening email client fallback:', err);
-      viaMail();
+      if (errEl) {
+        errEl.textContent = '';
+        const msgSpan = document.createElement('span');
+        msgSpan.textContent = (err && err.message ? err.message : 'Something went wrong. Please try again.') + ' Or email me directly at ';
+        const a = document.createElement('a');
+        a.href = 'mailto:' + CONTACT_EMAIL;
+        a.textContent = CONTACT_EMAIL;
+        a.style.textDecoration = 'underline';
+        a.style.color = 'inherit';
+        errEl.append(msgSpan, a, '.');
+        errEl.hidden = false;
+      }
     })
     .finally(() => { btn.disabled = false; $('#mSendLbl').textContent = SEND_LABEL; });
 });
