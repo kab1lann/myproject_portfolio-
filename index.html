@@ -1391,9 +1391,9 @@ if(m<=2||c<=2||s)document.documentElement.classList.add('lite');})();
     </div>
     <div class="msuccess" id="mSuccess" role="status" aria-live="polite" hidden>
       <div class="msuccess__badge"><svg aria-hidden="true" focusable="false" viewBox="0 0 48 48" fill="currentColor"><path d="M24 2c2.2 13.8 7.9 19.6 22 22-14.1 2.4-19.8 8.2-22 22-2.2-13.8-7.9-19.6-22-22 14.1-2.4 19.8-8.2 22-22Z"/></svg></div>
-      <h2 id="mOkT">Message sent!</h2>
-      <p id="mOkP">Message sent! I'll reply within a day.</p>
-      <p class="msuccess__alt" hidden>Need a backup? Write to <a data-mail href="#contact">my email</a>.</p>
+      <h2 id="mOkT">Almost there</h2>
+      <p id="mOkP">WhatsApp has opened with your message ready to send. Press send there and I'll reply within one business day.</p>
+      <p class="msuccess__alt">WhatsApp didn't open? <a id="mWaLink" href="https://wa.me/918056664689" target="_blank" rel="noopener noreferrer">Open WhatsApp</a> or email <a data-mail href="#contact">my email</a>.</p>
       <button class="pill pill--dark" id="mDone"><span class="pill__in" data-h="s 1 1.04" data-hs="320 18" data-ht=".pill">Close</span></button>
     </div>
   </div>
@@ -1561,7 +1561,8 @@ modal.addEventListener('click', closeModal);
 $('#mPanel').addEventListener('click', e => e.stopPropagation());
 $('#mClose').addEventListener('click', closeModal);
 $('#mDone').addEventListener('click', closeModal);
-// Send form submissions to /api/contact (WhatsApp delivery via serverless function)
+// Open visitor's WhatsApp with pre-filled message to Kabilan's WhatsApp number
+const WA_NUMBER = '918056664689';
 const SEND_LABEL = 'Send message';
 $('#mSendLbl').textContent = SEND_LABEL;
 form.addEventListener('submit', e => {
@@ -1573,55 +1574,27 @@ form.addEventListener('submit', e => {
   const d = new FormData(form), name = (d.get('name') || '').trim(), mail = (d.get('email') || '').trim(), phone = (d.get('phone') || '').trim(), proj = (d.get('project') || '').trim(), company = (d.get('company') || '').trim();
   if (company) {
     form.reset();
-    $('#mOkT').textContent = 'Message sent!';
-    $('#mOkP').textContent = "Message sent! I'll reply within a day.";
+    $('#mOkT').textContent = 'Almost there';
+    $('#mOkP').textContent = "WhatsApp has opened with your message ready to send. Press send there and I'll reply within one business day.";
     $('.msuccess__alt').hidden = true;
     $('#mForm').hidden = true; $('#mSuccess').hidden = false; $('#mDone').focus();
     return;
   }
-  btn.disabled = true;
-  $('#mSendLbl').textContent = 'Sending…';
-  fetch('/api/contact', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Accept': 'application/json'
-    },
-    body: JSON.stringify({
-      name: name,
-      email: mail,
-      phone: phone,
-      message: proj,
-      company: company
-    })
-  })
-    .then(async r => {
-      const data = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(data.error || 'Could not send message. Please try again.');
-      return data;
-    })
-    .then(() => {
-      form.reset();
-      $('#mOkT').textContent = 'Message sent!';
-      $('#mOkP').textContent = "Message sent! I'll reply within a day.";
-      $('.msuccess__alt').hidden = true;
-      $('#mForm').hidden = true; $('#mSuccess').hidden = false; $('#mDone').focus();
-    })
-    .catch(err => {
-      if (errEl) {
-        errEl.textContent = '';
-        const msgSpan = document.createElement('span');
-        msgSpan.textContent = (err && err.message ? err.message : 'Something went wrong. Please try again.') + ' Or email me directly at ';
-        const a = document.createElement('a');
-        a.href = 'mailto:' + CONTACT_EMAIL;
-        a.textContent = CONTACT_EMAIL;
-        a.style.textDecoration = 'underline';
-        a.style.color = 'inherit';
-        errEl.append(msgSpan, a, '.');
-        errEl.hidden = false;
-      }
-    })
-    .finally(() => { btn.disabled = false; $('#mSendLbl').textContent = SEND_LABEL; });
+  const waText = `Hi Kabilan,\n\n${proj}\n\n— ${name}\nEmail: ${mail}\nPhone: ${phone || 'Not provided'}`;
+  const waUrl = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(waText)}`;
+  const waLink = $('#mWaLink');
+  if (waLink) waLink.href = waUrl;
+  const win = window.open(waUrl, '_blank', 'noopener,noreferrer');
+  if (!win) {
+    window.location.href = waUrl;
+  }
+  form.reset();
+  $('#mOkT').textContent = 'Almost there';
+  $('#mOkP').textContent = "WhatsApp has opened with your message ready to send. Press send there and I'll reply within one business day.";
+  $('.msuccess__alt').hidden = false;
+  $('#mForm').hidden = true;
+  $('#mSuccess').hidden = false;
+  $('#mDone').focus();
 });
 
 // routing for in-page buttons
